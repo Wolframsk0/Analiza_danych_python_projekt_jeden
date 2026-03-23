@@ -1,4 +1,39 @@
 import pandas as pd
+from pyproj import Transformer
+import matplotlib.pyplot as plt
+import re
 
-df = pd.read_csv("gnss.txt", sep="\t")
-print(df.head())
+def read_dji_txt(path: str) -> pd.DataFrame:
+    header = None
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            if line.startswith("#Label"):
+                header = line.lstrip("#").strip().split("\t")
+                break
+
+    if header is None:
+        raise ValueError("Nie znaleziono wiersza nagłówka #Label ...")
+
+    df = pd.read_csv(
+        path,
+        sep="\t",
+        comment="#",
+        header=None,
+        names=header,
+        engine="python"
+    )
+    return df
+
+
+df_gnss = read_dji_txt("1_srodki_gnss.txt")
+
+df_gnss["Z/Altitude"] = pd.to_numeric(df_gnss["Z/Altitude"], errors="coerce")
+
+h_min = df_gnss["Z/Altitude"].min()
+h_mean = df_gnss["Z/Altitude"].mean()
+h_max = df_gnss["Z/Altitude"].max()
+df_gnss['nowa_kolumna'] = 1
+
+print(f"Minimalna wysokość: {h_min:.3f} m")
+print(f"Średnia wysokość:   {h_mean:.3f} m")
+print(f"Maksymalna wysokość:{h_max:.3f} m")
